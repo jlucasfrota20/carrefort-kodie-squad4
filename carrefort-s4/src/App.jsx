@@ -619,14 +619,9 @@ function DashboardOverview({
 
   const stockTotals = useMemo(() => summarizeLots(lotsWithInfo), [lotsWithInfo]);
 
-  const emptyProducts = useMemo(() => {
-    return products.filter((product) => {
-      const totalAvailable = lotsWithInfo
-        .filter((lot) => lot.product_id === product.id)
-        .reduce((total, lot) => total + lot.available, 0);
-      return totalAvailable <= 0;
-    });
-  }, [products, lotsWithInfo]);
+  const emptyLotsCount = useMemo(() => {
+    return lotsWithInfo.filter((lot) => lot.available <= 0).length;
+  }, [lotsWithInfo]);
 
   const activeLots = useMemo(
     () => lotsWithInfo.filter((lot) => lot.available > 0),
@@ -779,8 +774,8 @@ function DashboardOverview({
     },
     {
       label: "Sem estoque",
-      value: emptyProducts.length.toLocaleString("pt-BR"),
-      sub: "Produtos sem saldo disponível",
+      value: emptyLotsCount.toLocaleString("pt-BR"),
+      sub: "Lotes sem saldo disponível",
       icon: "alert-circle",
       tone: "danger",
     },

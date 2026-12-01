@@ -36,6 +36,8 @@ function VitrineOfertas() {
   const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todas");
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [authChecked, setAuthChecked] = useState(false);
 
   // Busca somente ofertas ativas e calcula o saldo real de cada lote.
   const loadOffers = useCallback(async () => {
@@ -172,6 +174,39 @@ function VitrineOfertas() {
     loadOffers();
   }, [loadOffers]);
 
+  useEffect(() => {
+  let mounted = true;
+
+  const checkSession = async () => {
+    const { data, error } = await supabase.auth.getSession();
+
+    if (!mounted) return;
+
+    if (error) {
+      console.error("Erro ao verificar sessão:", error);
+      setIsLoggedIn(false);
+    } else {
+      setIsLoggedIn(!!data.session);
+    }
+
+    setAuthChecked(true);
+  };
+
+  checkSession();
+
+  const {
+    data: { subscription },
+  } = supabase.auth.onAuthStateChange((_event, session) => {
+    setIsLoggedIn(!!session);
+    setAuthChecked(true);
+  });
+
+  return () => {
+    mounted = false;
+    subscription.unsubscribe();
+  };
+}, []); 
+
   // Mostra somente categorias que possuem ofertas disponíveis.
   const availableCategories = useMemo(() => {
     return [...new Set(
@@ -222,10 +257,15 @@ function VitrineOfertas() {
           </a>
 
           <div className="store-header-actions">
-            <a className="store-login-button" href="/login">
-              Entrar
-            </a>
-          </div>
+  {authChecked && (
+    <a
+      className="store-login-button"
+      href={isLoggedIn ? "/admin" : "/login"}
+    >
+      {isLoggedIn ? "Voltar para o painel" : "Entrar"}
+    </a>
+  )}
+</div>
         </div>
       </header>
 
